@@ -1,74 +1,110 @@
 package gui;
 
-import java.awt.Component;
-import java.awt.Dimension;
-
-import javax.swing.Box;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JPanel;
-import javax.swing.JTextArea;
+import java.awt.*;
+import java.util.List;
+import javax.swing.*;
+import persistence.serilization.Thema;
 
 /**
- * Panel zur Anzeige einer Musterlösung und zur Rückkehr zur Fragenliste.
- */
+* Panel zur Anzeige der Lösung / Quizsteuerung.
+*/
 public class LoesungViewPanel extends JPanel {
 
-	
-    /** Schnittstelle für Elternpanel-Interaktion */
-    private QuizPanelDelegator delegator;
-    /** Button zur Rückkehr zur Fragenliste. */
-    private JButton btnLoesungViewAnzeigen;
-    /** Infobereich für die Musterlösung. */
-    private JTextArea infoTextArea;
+private QuizPlayDelegator quizDelegator;
+private JComboBox<String> themaCombo;
+private JButton btnQuizStart;
+private JButton btnQuizBeenden; // Quiz beenden Button
+private JTextArea infoArea;
+private List<Thema> themen; // kommt vom MainPanel
 
-    /**
-     * Erzeugt das Panel für die Lösungansicht.
-     */
-    public LoesungViewPanel() {
-        setPreferredSize(new Dimension(GuiConstants.PANEL_WIDTH, GuiConstants.PANEL_HEIGHT));
-        setMaximumSize(new Dimension(GuiConstants.PANEL_WIDTH, GuiConstants.PANEL_HEIGHT));
-        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        add(Box.createVerticalStrut(GuiConstants.VERTICAL_GAP_SMALL));
+public LoesungViewPanel() {
+setPreferredSize(new Dimension(GuiConstants.PANEL_WIDTH, GuiConstants.PANEL_HEIGHT));
+setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
-        btnLoesungViewAnzeigen = new JButton("Zurück zur Fragenliste");
-        btnLoesungViewAnzeigen.setAlignmentX(Component.LEFT_ALIGNMENT);
-        add(btnLoesungViewAnzeigen);
+add(Box.createVerticalStrut(GuiConstants.VERTICAL_GAP_SMALL));
 
-        // Delegator-Button-Listeners
-        btnLoesungViewAnzeigen.addActionListener(e -> {
-            if (delegator != null) {
-                delegator.zeigeFragenPanel();
-            }
-        });
+JLabel lbl = new JLabel("Quiz-Thema auswählen:");
+lbl.setAlignmentX(LEFT_ALIGNMENT);
+add(lbl);
 
-        add(Box.createVerticalStrut(GuiConstants.VERTICAL_GAP_MEDIUM));
+themaCombo = new JComboBox<>();
+themaCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, GuiConstants.COMBOBOX_HEIGHT));
+themaCombo.setAlignmentX(LEFT_ALIGNMENT);
+add(themaCombo);
 
-        infoTextArea = new JTextArea();
-        infoTextArea.setPreferredSize(new Dimension(GuiConstants.TEXTAREA_WIDTH, GuiConstants.TEXTAREA_HEIGHT));
-        infoTextArea.setAlignmentX(Component.LEFT_ALIGNMENT);
-        infoTextArea.setEditable(false); // Nur Anzeige
-        add(infoTextArea);
+add(Box.createVerticalStrut(6));
 
-        add(Box.createVerticalGlue());
-    }
+// Quiz starten Button
+btnQuizStart = new JButton("Quiz starten");
+btnQuizStart.setAlignmentX(LEFT_ALIGNMENT);
+btnQuizStart.addActionListener(e -> {
+if (quizDelegator != null) quizDelegator.startQuiz();
+});
+add(btnQuizStart);
 
-    /**
-     * Setzt den Delegator, an den Panel-Events weitergeleitet werden.
-     * @param delegator Delegator für Panel-Interaktion
-     */
-    public void setDelegator(QuizPanelDelegator delegator) {
-        this.delegator = delegator;
-    }
+// Quiz beenden Button - an derselben Position wie Start-Button
+btnQuizBeenden = new JButton("Quiz beenden");
+btnQuizBeenden.setAlignmentX(LEFT_ALIGNMENT);
+btnQuizBeenden.setVisible(false); // Initial nicht sichtbar
+btnQuizBeenden.addActionListener(e -> {
+if (quizDelegator != null) quizDelegator.finishQuiz();
+});
+add(btnQuizBeenden);
 
-    /**
-     * Zeigt einen übergebenen Lösungstext an.
-     * @param text Der Text zur Anzeige
-     */
-    public void showLoesung(String text) {
-        infoTextArea.setText(text);
-    }
+add(Box.createVerticalStrut(GuiConstants.VERTICAL_GAP_MEDIUM));
+
+infoArea = new JTextArea();
+infoArea.setEditable(false);
+infoArea.setLineWrap(true);
+infoArea.setWrapStyleWord(true);
+
+JScrollPane sp = new JScrollPane(infoArea,
+JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+sp.setPreferredSize(new Dimension(GuiConstants.TEXTAREA_WIDTH, GuiConstants.TEXTAREA_HEIGHT));
+sp.setAlignmentX(LEFT_ALIGNMENT);
+
+add(sp);
+add(Box.createVerticalGlue());
 }
 
+/* ---------- öffentliche API ---------- */
 
+public void setThemen(List<Thema> themen) {
+this.themen = themen;
+themaCombo.removeAllItems();
+themaCombo.addItem("Alle Themen");
+if (themen != null) {
+for (Thema t : themen) themaCombo.addItem(t.getTitle());
+}
+themaCombo.setSelectedIndex(0);
+}
+
+public Thema getAusgewaehltesThema() {
+int idx = themaCombo.getSelectedIndex();
+if (idx <= 0) return null; // Index 0 == „Alle Themen"
+return (themen != null && idx-1 < themen.size()) ? themen.get(idx-1) : null;
+}
+
+public boolean isAlleThemenGewählt() {
+return themaCombo.getSelectedIndex() == 0;
+}
+
+public void setQuizDelegator(QuizPlayDelegator d) { 
+this.quizDelegator = d; 
+}
+
+public void setInfoText(String txt) { 
+infoArea.setText(txt != null ? txt : ""); 
+}
+
+/**
+* Aktualisiert den Status der Quiz-Buttons.
+* @param running true wenn Quiz läuft, false wenn beendet
+*/
+public void setQuizStatus(boolean running) {
+btnQuizStart.setVisible(!running);
+btnQuizBeenden.setVisible(running);
+}
+}
 

@@ -9,6 +9,8 @@ public interface QuizPanelDelegator {
     
 	/** Speichert aktuelle Antworten bzw. Eingaben. */
 	void antwortSpeichern();
+	
+	void frageloeschen();
 
     /** Zeigt die Lösung der aktuellen Frage an. */
 	void loesungAnzeigen();
